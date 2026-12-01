@@ -1,0 +1,17 @@
+{
+  "_captured_run_id": "r_cd2259085f28407f89a6cba372302093",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Output dataset WORK.FASWL4 has 10 observations and 4 variables.",
+    "NOTE: The data set WORK.FID_FASWL_0 has 8 observations and 31 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

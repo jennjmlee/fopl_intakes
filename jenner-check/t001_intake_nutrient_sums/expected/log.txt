@@ -1,0 +1,384 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          ****************************************DATA SET UP********************************;
+4          ****4 CATEGORIZATION CODE LEVEL: 0 IS NO WL, 1 IS >=1WL, 2 IS EXEMPT, 4 IS RESTAURANT FOODS;******;
+5          **PREPARE ID FILE***;
+6          /* sample input standing in for INLIB.FID_FRL */
+7          DATA FID_FRL;
+8          INPUT ADM_RNO FIDDPREP FIDDCON FID_RC1 FID_CDE FID_SOD FID_SUG FID_FAS FID_EKC FID_FREESUG FID_WTG;
+9          DATALINES;
+50         ;
+51         RUN;
+NOTE: DATA WORK.FID_FRL
+
+NOTE: Processing inline DATALINES (40 lines)
+
+NOTE: Jenner went to a new line when the INPUT statement reached past the end of a line.
+NOTE: The data set WORK.FID_FRL has 39 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52
+53         DATA FID_FRL; SET FID_FRL;
+54         IF (FIDDPREP = 2 OR FIDDCON = 3 OR FIDDCON = 4 OR FIDDCON = 5 OR FIDDCON = 6 OR FIDDCON = 12) AND FID_RC1 <999999 THEN FID_CDE1=FID_RC1;
+55         ELSE FID_CDE1=FID_CDE; RUN;
+NOTE: DATA WORK.FID_FRL
+
+
+NOTE: There were 39 observations read from the data set WORK.FID_FRL.
+NOTE: The data set WORK.FID_FRL has 39 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+56
+57         DATA CHECK; SET FID_FRL;
+58         IF FIDDPREP=2 THEN OUTPUT CHECK; RUN;
+NOTE: DATA WORK.CHECK
+
+
+NOTE: There were 39 observations read from the data set WORK.FID_FRL.
+NOTE: The data set WORK.CHECK has 10 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+59
+60         **MERGE WITH CNF FILE - CODED FOR FOPL***;
+61         /* sample input standing in for the CNF workbook */
+62         DATA WL;
+63         LENGTH TRA_CAT $8 TRA_ITEM $10 FOP_SOD_CG1 FOP_SUG_CG1 FOP_SATFAT_CG1 FOP_SOD_CG2 FOP_SUG_CG2 FOP_SFA_CG2 $3;
+64         INPUT FID_CDE1 TRA_CAT TRA_ITEM FOP_SOD_CG1 FOP_SUG_CG1 FOP_SATFAT_CG1 WL_CODED_CG1 TOTAL_NO_WL_CG1 FOP_SOD_CG2 FOP_SUG_CG2 FOP_SFA_CG2 WL_CODED_CG2 TOTAL_NO_WL_CG2 ADDED_SUGAR FREE_SUGAR;
+65         DATALINES;
+72         ;
+73         RUN;
+NOTE: DATA WORK.WL
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.WL has 6 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+74         DATA WL2; SET WL (KEEP = FID_CDE1 TRA_CAT TRA_ITEM FOP_SOD_CG1 FOP_SUG_CG1 FOP_SATFAT_CG1 WL_CODED_CG1 TOTAL_NO_WL_CG1 FOP_SOD_CG2 FOP_SUG_CG2 FOP_SFA_CG2 WL_CODED_CG2 TOTAL_NO_WL_CG2 ADDED_SUGAR FREE_SUGAR); RUN;
+NOTE: DATA WORK.WL2
+
+
+NOTE: There were 6 observations read from the data set WORK.WL.
+NOTE: The data set WORK.WL2 has 6 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+75
+76         PROC SORT DATA=WL2; BY FID_CDE1; RUN;
+NOTE: PROC SORT data=WORK.WL2
+
+NOTE: There were 6 observations read from the data set WORK.WL2.
+NOTE: The data set WORK.WL2 has 6 observations and 15 variables.
+NOTE: PROC SORT statement used.
+77         PROC SORT DATA=FID_FRL; BY FID_CDE1; RUN;
+NOTE: PROC SORT data=WORK.FID_FRL
+
+NOTE: There were 39 observations read from the data set WORK.FID_FRL.
+NOTE: The data set WORK.FID_FRL has 39 observations and 12 variables.
+NOTE: PROC SORT statement used.
+78
+79         DATA FIDFRL_WL; MERGE FID_FRL (IN=A) WL2; BY FID_CDE1; IF A; RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+
+NOTE: There were 39 observations read from the data set WORK.FID_FRL.
+NOTE: There were 6 observations read from the data set WORK.WL2.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 26 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+80
+81         *DELETE EXC FOODS*;
+82         DATA FIDFRL_WL; SET FIDFRL_WL;
+83         IF WL_CODED_CG2=0 THEN DELETE; RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 26 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+84         *741909-734420 = 7489 removed*;
+85
+86         **REMOVEACCURATE SOD/SUG/SATFAT/WTG/FREESUG**;
+87         DATA FIDFRL_WL; SET FIDFRL_WL;
+88         IF FID_SOD>10000 THEN FID_SOD=".";
+89         IF FID_SUG>10000 THEN FID_SUG=".";
+90         IF FID_FAS>10000 THEN FID_FAS=".";
+91         IF FID_EKC>10000 THEN FID_EKC=".";
+92         IF FID_FREESUG >10000 THEN FID_FREESUG = ".";
+93         IF FID_WTG >10000 THEN FID_WTG = ".";
+94         RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      88:31   89:31   90:31   91:31   92:42   93:34
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 26 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+95
+96         PROC SORT DATA=FIDFRL_WL; BY ADM_RNO; RUN;
+NOTE: PROC SORT data=WORK.FIDFRL_WL
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 26 variables.
+NOTE: PROC SORT statement used.
+97         PROC MEANS DATA= FIDFRL_WL NOPRINT;
+98         VAR FID_EKC; BY ADM_RNO; OUTPUT OUT = TOTALKCAL SUM=KCALPERPERSON; RUN;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.TOTALKCAL has 10 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+99
+100        DATA FIDFRL_WL; MERGE FIDFRL_WL (IN=A) TOTALKCAL; BY ADM_RNO; IF A; RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: There were 10 observations read from the data set WORK.TOTALKCAL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 29 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+101        DATA FIDFRL_WL; SET FIDFRL_WL (DROP = _TYPE_ _FREQ_); RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 27 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+102
+103        DATA FIDFRL_WL; SET FIDFRL_WL;
+104        FID_FREESUG = FREE_SUGAR/100*FID_WTG;
+105        FID_ADDSUG = ADDED_SUGAR/100*FID_WTG;
+106        RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      14 at 104:25   14 at 104:29   14 at 105:25   14 at 105:29
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 28 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+107
+108        **RE-CODE WL TO HAVE 3 LEVELS...NA SHOULD HAVE BEEN REMOVED WITH MISSING INFO***;
+109        DATA FIDFRL_WL; SET FIDFRL_WL;
+110        IF FOP_SUG_CG2="NS0" THEN FOP_SUG2 = 2;
+111        ELSE IF FOP_SUG_CG2 = "NA" OR FOP_SUG_CG2 =0 THEN FOP_SUG2 = 0;
+112        ELSE IF FOP_SUG_CG2=1 THEN FOP_SUG2 = 1;
+113        RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      111:31   112:9
+NOTE: Invalid numeric data, FOP_SUG_CG2='NA' , at line 111 column 9.
+ADM_RNO=9 FIDDPREP=2 FIDDCON=1 FID_RC1=999999 FID_CDE=106 FID_SOD=264 FID_SUG=9 FID_FAS=9 FID_EKC=289 FID_FREESUG=67.8
+FID_WTG=226 FID_CDE1=106 TRA_CAT=T106 TRA_ITEM=ITEM106 FOP_SOD_CG1=1 FOP_SUG_CG1=NA FOP_SATFAT_CG1=NA FOP_SOD_CG2=NS0
+FOP_SUG_CG2=NA FOP_SFA_CG2=NS0 WL_CODED_CG1=2 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=5 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=13
+FREE_SUGAR=30 KCALPERPERSON=875 FID_ADDSUG=29.38 FOP_SUG2=0 _ERROR_=1 _N_=32
+NOTE: Invalid numeric data, FOP_SUG_CG2='NA' , at line 111 column 9.
+ADM_RNO=10 FIDDPREP=1 FIDDCON=7 FID_RC1=999999 FID_CDE=106 FID_SOD=64 FID_SUG=12 FID_FAS=10 FID_EKC=274 FID_FREESUG=51.3
+FID_WTG=171 FID_CDE1=106 TRA_CAT=T106 TRA_ITEM=ITEM106 FOP_SOD_CG1=1 FOP_SUG_CG1=NA FOP_SATFAT_CG1=NA FOP_SOD_CG2=NS0
+FOP_SUG_CG2=NA FOP_SFA_CG2=NS0 WL_CODED_CG1=2 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=5 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=13
+FREE_SUGAR=30 KCALPERPERSON=1156 FID_ADDSUG=22.23 FOP_SUG2=0 _ERROR_=1 _N_=38
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 29 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+114        DATA FIDFRL_WL; SET FIDFRL_WL;
+115        IF FOP_SOD_CG2="NS0" THEN FOP_SOD2 = 2;
+116        ELSE IF FOP_SOD_CG2 = "NA" OR FOP_SOD_CG2=0  THEN FOP_SOD2 = 0;
+117        ELSE IF FOP_SOD_CG2=1 THEN FOP_SOD2 = 1;
+118        RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      116:31   117:9
+NOTE: Invalid numeric data, FOP_SOD_CG2='NA' , at line 116 column 9.
+ADM_RNO=2 FIDDPREP=1 FIDDCON=3 FID_RC1=999999 FID_CDE=104 FID_SOD=807 FID_SUG=21 FID_FAS=4 FID_EKC=235 FID_FREESUG=49.68
+FID_WTG=207 FID_CDE1=104 TRA_CAT=T104 TRA_ITEM=ITEM104 FOP_SOD_CG1=0 FOP_SUG_CG1=0 FOP_SATFAT_CG1=0 FOP_SOD_CG2=NA
+FOP_SUG_CG2=NS0 FOP_SFA_CG2=NS0 WL_CODED_CG1=3 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=1 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=1
+FREE_SUGAR=24 KCALPERPERSON=915 FID_ADDSUG=2.07 FOP_SUG2=2 FOP_SOD2=0 _ERROR_=1 _N_=5
+NOTE: Invalid numeric data, FOP_SOD_CG2='NA' , at line 116 column 9.
+ADM_RNO=4 FIDDPREP=2 FIDDCON=7 FID_RC1=999999 FID_CDE=104 FID_SOD=669 FID_SUG=28 FID_FAS=9 FID_EKC=368 FID_FREESUG=14.88
+FID_WTG=62 FID_CDE1=104 TRA_CAT=T104 TRA_ITEM=ITEM104 FOP_SOD_CG1=0 FOP_SUG_CG1=0 FOP_SATFAT_CG1=0 FOP_SOD_CG2=NA
+FOP_SUG_CG2=NS0 FOP_SFA_CG2=NS0 WL_CODED_CG1=3 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=1 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=1
+FREE_SUGAR=24 KCALPERPERSON=1179 FID_ADDSUG=0.62 FOP_SUG2=2 FOP_SOD2=0 _ERROR_=1 _N_=13
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 30 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+119        DATA FIDFRL_WL; SET FIDFRL_WL;
+120        IF FOP_SFA_CG2="NS0" THEN FOP_SATFAT2 = 2;
+121        ELSE IF FOP_SFA_CG2= "NA" OR FOP_SFA_CG2 = 0  THEN FOP_SATFAT2 = 0;
+122        ELSE IF FOP_SFA_CG2=1 THEN FOP_SATFAT2 = 1;
+123        RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      121:30   122:9
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=1 FIDDPREP=1 FIDDCON=2 FID_RC1=999999 FID_CDE=103 FID_SOD=563 FID_SUG=27 FID_FAS=8 FID_EKC=263 FID_FREESUG=8.7
+FID_WTG=87 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=1060 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=3
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=3 FIDDPREP=1 FIDDCON=1 FID_RC1=100000 FID_CDE=103 FID_SOD=624 FID_SUG=18 FID_FAS=0 FID_EKC=121 FID_FREESUG=15.9
+FID_WTG=159 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=898 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=8
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=4 FIDDPREP=1 FIDDCON=4 FID_RC1=999999 FID_CDE=103 FID_SOD=30 FID_SUG=13 FID_FAS=9 FID_EKC=321 FID_FREESUG=7.8
+FID_WTG=78 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=1179 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=12
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=5 FIDDPREP=1 FIDDCON=2 FID_RC1=999999 FID_CDE=103 FID_SOD=199 FID_SUG=11 FID_FAS=12 FID_EKC=209 FID_FREESUG=14.5
+FID_WTG=145 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=775 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=17
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=7 FIDDPREP=2 FIDDCON=7 FID_RC1=999999 FID_CDE=103 FID_SOD=46 FID_SUG=30 FID_FAS=6 FID_EKC=99 FID_FREESUG=1.2
+FID_WTG=12 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=885 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=24
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=7 FIDDPREP=1 FIDDCON=2 FID_RC1=100000 FID_CDE=103 FID_SOD=888 FID_SUG=19 FID_FAS=4 FID_EKC=81 FID_FREESUG=13.5
+FID_WTG=135 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=885 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=25
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=8 FIDDPREP=1 FIDDCON=3 FID_RC1=999999 FID_CDE=103 FID_SOD=841 FID_SUG=26 FID_FAS=0 FID_EKC=200 FID_FREESUG=11.1
+FID_WTG=111 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=358 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=30
+NOTE: Invalid numeric data, FOP_SFA_CG2='NA' , at line 121 column 9.
+ADM_RNO=10 FIDDPREP=1 FIDDCON=2 FID_RC1=999999 FID_CDE=103 FID_SOD=448 FID_SUG=4 FID_FAS=2 FID_EKC=304 FID_FREESUG=20.4
+FID_WTG=204 FID_CDE1=103 TRA_CAT=T103 TRA_ITEM=ITEM103 FOP_SOD_CG1=1 FOP_SUG_CG1=1 FOP_SATFAT_CG1=NA FOP_SOD_CG2=0
+FOP_SUG_CG2=0 FOP_SFA_CG2=NA WL_CODED_CG1=1 TOTAL_NO_WL_CG1=1 WL_CODED_CG2=2 TOTAL_NO_WL_CG2=1 ADDED_SUGAR=0
+FREE_SUGAR=10 KCALPERPERSON=1156 FID_ADDSUG=0 FOP_SUG2=0 FOP_SOD2=0 FOP_SATFAT2=0 _ERROR_=1 _N_=37
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 31 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+124
+125        *** FAFH (ACCORDING TO POLSKY ET AL FIDDCON DEFINITION)**;
+126        DATA FIDFRL_WL; SET FIDFRL_WL;
+127        IF FIDDPREP = 2 OR FIDDCON = 3 OR FIDDCON = 4 OR FIDDCON = 5 OR FIDDCON = 6 OR FIDDCON = 12 THEN FOP_SOD2=4;
+128        IF FIDDPREP = 2 OR FIDDCON = 3 OR FIDDCON = 4 OR FIDDCON = 5 OR FIDDCON = 6 OR FIDDCON = 12 THEN FOP_SUG2=4;
+129        IF FIDDPREP = 2 OR FIDDCON = 3 OR FIDDCON = 4 OR FIDDCON = 5 OR FIDDCON = 6 OR FIDDCON = 12 THEN FOP_SATFAT2=4;
+130        IF FIDDPREP = 2 OR FIDDCON = 3 OR FIDDCON = 4 OR FIDDCON = 5 OR FIDDCON = 6 OR FIDDCON = 12 THEN WL_CODED_CG2=99; RUN;
+NOTE: DATA WORK.FIDFRL_WL
+
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 31 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+131
+132
+133        *************ADDING UP NUTRIENTS************;
+134        ************SATFAT***********;
+135        PROC SORT DATA = FIDFRL_WL; BY ADM_RNO; RUN;
+NOTE: PROC SORT data=WORK.FIDFRL_WL
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FIDFRL_WL has 39 observations and 31 variables.
+NOTE: PROC SORT statement used.
+136        DATA FID_FASWL_0 FID_FASWL_1; SET FIDFRL_WL;
+137        IF FOP_SATFAT2 = 0 THEN OUTPUT FID_FASWL_0;
+138        IF FOP_SATFAT2 = 1 THEN OUTPUT FID_FASWL_1; RUN;
+NOTE: DATA WORK.FID_FASWL_0 WORK.FID_FASWL_1
+
+NOTE: Multi-output DATA step splits stream into: FID_FASWL_0 FID_FASWL_1
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FID_FASWL_0 has 8 observations and 31 variables.
+NOTE: The data set WORK.FID_FASWL_1 has 2 observations and 31 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+139
+140        DATA FID_FASWL_2 FID_FASWL_4; SET FIDFRL_WL;
+141        IF FOP_SATFAT2 = 2 THEN OUTPUT FID_FASWL_2;
+142        IF FOP_SATFAT2 = 4 THEN OUTPUT FID_FASWL_4;RUN;
+NOTE: DATA WORK.FID_FASWL_2 WORK.FID_FASWL_4
+
+NOTE: Multi-output DATA step splits stream into: FID_FASWL_2 FID_FASWL_4
+
+NOTE: There were 39 observations read from the data set WORK.FIDFRL_WL.
+NOTE: The data set WORK.FID_FASWL_2 has 3 observations and 31 variables.
+NOTE: The data set WORK.FID_FASWL_4 has 26 observations and 31 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+143
+144        PROC MEANS DATA= FID_FASWL_0 NOPRINT;
+145        VAR FID_FAS; BY ADM_RNO; OUTPUT OUT = FASWL0 SUM=FASBYWL0; RUN;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.FASWL0 has 7 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+146        PROC MEANS DATA= FID_FASWL_1 NOPRINT;
+147        VAR FID_FAS; BY ADM_RNO; OUTPUT OUT = FASWL1 SUM=FASBYWL1; RUN;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.FASWL1 has 2 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+148        PROC MEANS DATA= FID_FASWL_2 NOPRINT;
+149        VAR FID_FAS; BY ADM_RNO; OUTPUT OUT = FASWL2 SUM=FASBYEXWL; RUN;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.FASWL2 has 2 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+150        PROC MEANS DATA= FID_FASWL_4 NOPRINT;
+151        VAR FID_FAS; BY ADM_RNO; OUTPUT OUT = FASWL4 SUM=FASRES; RUN;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.FASWL4 has 10 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+152
+153        DATA FASWL0; SET FASWL0 (DROP = _TYPE_ _FREQ_); RUN;
+NOTE: DATA WORK.FASWL0
+
+
+NOTE: There were 7 observations read from the data set WORK.FASWL0.
+NOTE: The data set WORK.FASWL0 has 7 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+154        DATA FASWL1; SET FASWL1 (DROP = _TYPE_ _FREQ_); RUN;
+NOTE: DATA WORK.FASWL1
+
+
+NOTE: There were 2 observations read from the data set WORK.FASWL1.
+NOTE: The data set WORK.FASWL1 has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+155        DATA FASWL2; SET FASWL2 (DROP = _TYPE_ _FREQ_); RUN;
+NOTE: DATA WORK.FASWL2
+
+
+NOTE: There were 2 observations read from the data set WORK.FASWL2.
+NOTE: The data set WORK.FASWL2 has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+156

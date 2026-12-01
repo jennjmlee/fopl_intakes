@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_intake_nutrient_sums",
+  "source_file": "Intake analysis.sas",
+  "source_blob_sha": "0d86a8fe94f71b1413cbb3b175d21d40c383b9db",
+  "source_commit": "88f8ee5f43f0631ccc162f842fc211399424af1b",
+  "notes": "Data set-up and saturated fat summing section of Intake analysis.sas (through the FASWL0-FASWL4 per-person sums); LIBNAME/PROC IMPORT inputs replaced by small inline datalines samples"
+}
